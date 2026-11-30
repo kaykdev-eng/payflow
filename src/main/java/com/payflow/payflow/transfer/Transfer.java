@@ -1,0 +1,53 @@
+package com.payflow.payflow.transfer;
+
+import com.payflow.payflow.shared.Money;
+import com.payflow.payflow.wallet.Wallet;
+import jakarta.persistence.*;
+import lombok.Getter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SourceType;
+
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+@Entity
+@Table(name = "transfers")
+@Getter
+public class Transfer {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payer_wallet_id")
+    private Wallet payer;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payee_wallet_id")
+    private Wallet payee;
+    @Embedded
+    private Money amount;
+    @Enumerated(EnumType.STRING)
+    private TransferStatus status = TransferStatus.PENDING;
+    private String idempotencyKey;
+    @CreationTimestamp(source = SourceType.DB)
+    @Column(updatable = false, nullable = false)
+    private LocalDateTime createdAt;
+
+    protected Transfer() {
+    }
+
+    public Transfer(Wallet payer, Wallet payee, Money amount) {
+        this.payer = Objects.requireNonNull(payer, "Payer cannot be null");
+        this.payee = Objects.requireNonNull(payee, "Payee cannot be null");
+        if (amount == null || amount.isZero()) {
+           throw new IllegalArgumentException("Transfer amount must be greater than zero.");
+        }
+        this.amount = amount;
+        requireDifferentWallets(payer, payee);
+    }
+
+    private void requireDifferentWallets(Wallet walletA, Wallet walletB) {
+        if (walletA.getId().equals(walletB.getId())) {
+            throw new SelfTransferException("Payer and payee must be different wallets");
+        }
+    }
+}

@@ -2,6 +2,7 @@ package com.payflow.payflow.shared;
 
 import com.payflow.payflow.pix.InvalidPixKeyException;
 import com.payflow.payflow.pix.PixKeyLimitExceededException;
+import com.payflow.payflow.transfer.SelfTransferException;
 import com.payflow.payflow.wallet.InsufficientBalanceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -31,6 +32,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(PixKeyLimitExceededException.class)
     public ProblemDetail handlePixKeyLimitExceededException(PixKeyLimitExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
+    @ExceptionHandler(SelfTransferException.class)
+    public ProblemDetail handleSelfTransferException(SelfTransferException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
     }
 
