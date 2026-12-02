@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SourceType;
+import org.springframework.util.Assert;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -35,13 +36,15 @@ public class Transfer {
     protected Transfer() {
     }
 
-    public Transfer(Wallet payer, Wallet payee, Money amount) {
+    public Transfer(Wallet payer, Wallet payee, Money amount, String idempotencyKey) {
         this.payer = Objects.requireNonNull(payer, "Payer cannot be null");
         this.payee = Objects.requireNonNull(payee, "Payee cannot be null");
         if (amount == null || amount.isZero()) {
             throw new IllegalArgumentException("Transfer amount must be greater than zero.");
         }
         this.amount = amount;
+        Assert.hasText(idempotencyKey, "IdempotencyKey cannot be Blank");
+        this.idempotencyKey = idempotencyKey;
         requireDifferentWallets(payer, payee);
     }
 

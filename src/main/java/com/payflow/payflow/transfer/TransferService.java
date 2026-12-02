@@ -22,7 +22,7 @@ public class TransferService {
     }
 
     @Transactional
-    public Transfer register(TransferRequest request) {
+    public Transfer register(TransferRequest request, String idempotencyKey) {
         PixKey pix = pixKeyRepository.findByKeyValue(request.payeeKeyValue()).orElseThrow(() -> new ResourceNotFoundException("Key value not found"));
         Long payerId = request.payerWalletId();
         Long payeeId = pix.getWallet().getId();
@@ -41,7 +41,7 @@ public class TransferService {
         Wallet payee = walletB.getId().equals(payeeId) ? walletB : walletA;
         Money money = Money.of(request.amount());
 
-        Transfer transfer  = new Transfer(payer, payee, money);
+        Transfer transfer  = new Transfer(payer, payee, money, idempotencyKey);
         payer.debit(money);
         payee.credit(money);
         transfer.complete();
