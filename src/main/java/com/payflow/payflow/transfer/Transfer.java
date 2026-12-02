@@ -39,7 +39,7 @@ public class Transfer {
         this.payer = Objects.requireNonNull(payer, "Payer cannot be null");
         this.payee = Objects.requireNonNull(payee, "Payee cannot be null");
         if (amount == null || amount.isZero()) {
-           throw new IllegalArgumentException("Transfer amount must be greater than zero.");
+            throw new IllegalArgumentException("Transfer amount must be greater than zero.");
         }
         this.amount = amount;
         requireDifferentWallets(payer, payee);
@@ -49,5 +49,9 @@ public class Transfer {
         if (walletA.getId().equals(walletB.getId())) {
             throw new SelfTransferException("Payer and payee must be different wallets");
         }
+    }
+
+    public void complete() {
+        this.status = TransferStatus.COMPLETED;
     }
 }
