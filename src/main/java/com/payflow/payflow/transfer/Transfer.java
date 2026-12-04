@@ -54,6 +54,12 @@ public class Transfer {
         }
     }
 
+    public boolean matches(Long payerId, Long payeeId, Money amount) {
+       return Objects.equals(payer.getId(), payerId)
+               && Objects.equals(payee.getId(), payeeId)
+               && this.amount.equals(amount);
+    }
+
     public void complete() {
         this.status = TransferStatus.COMPLETED;
     }

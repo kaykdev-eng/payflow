@@ -9,6 +9,8 @@ import com.payflow.payflow.wallet.WalletRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Service
 public class TransferService {
     private final TransferRepository repository;
@@ -26,6 +28,17 @@ public class TransferService {
         PixKey pix = pixKeyRepository.findByKeyValue(request.payeeKeyValue()).orElseThrow(() -> new ResourceNotFoundException("Key value not found"));
         Long payerId = request.payerWalletId();
         Long payeeId = pix.getWallet().getId();
+        Money money = Money.of(request.amount());
+
+        Optional<Transfer> existingTransfer = repository.findByIdempotencyKey(idempotencyKey);
+        if(existingTransfer.isPresent()) {
+           Transfer transfer = existingTransfer.get();
+
+           if(!transfer.matches(payerId, payeeId, money)) {
+               throw new IdempotencyKeyConflictException("Idempotency-Key already used with a different request");
+           }
+            return transfer;
+        }
 
         if (payerId.equals(payeeId)) {
             throw new SelfTransferException("Payer and payee must be different wallets");
@@ -39,7 +52,6 @@ public class TransferService {
 
         Wallet payer = walletA.getId().equals(payerId) ? walletA : walletB;
         Wallet payee = walletB.getId().equals(payeeId) ? walletB : walletA;
-        Money money = Money.of(request.amount());
 
         Transfer transfer  = new Transfer(payer, payee, money, idempotencyKey);
         payer.debit(money);
@@ -47,5 +59,4 @@ public class TransferService {
         transfer.complete();
         return repository.save(transfer);
     }
-
 }
