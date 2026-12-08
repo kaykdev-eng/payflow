@@ -30,20 +30,6 @@ public class TransferService {
         Long payeeId = pix.getWallet().getId();
         Money money = Money.of(request.amount());
 
-        Optional<Transfer> existingTransfer = repository.findByIdempotencyKey(idempotencyKey);
-        if(existingTransfer.isPresent()) {
-           Transfer transfer = existingTransfer.get();
-
-           if(!transfer.matches(payerId, payeeId, money)) {
-               throw new IdempotencyKeyConflictException("Idempotency-Key already used with a different request");
-           }
-            return transfer;
-        }
-
-        if (payerId.equals(payeeId)) {
-            throw new SelfTransferException("Payer and payee must be different wallets");
-        }
-
         Long maxId = Math.max(payerId, payeeId);
         Long minId = Math.min(payerId, payeeId);
 
@@ -53,7 +39,21 @@ public class TransferService {
         Wallet payer = walletA.getId().equals(payerId) ? walletA : walletB;
         Wallet payee = walletB.getId().equals(payeeId) ? walletB : walletA;
 
-        Transfer transfer  = new Transfer(payer, payee, money, idempotencyKey);
+        Optional<Transfer> existingTransfer = repository.findByIdempotencyKey(idempotencyKey);
+        if (existingTransfer.isPresent()) {
+            Transfer transfer = existingTransfer.get();
+
+            if (!transfer.matches(payerId, payeeId, money)) {
+                throw new IdempotencyKeyConflictException("Idempotency-Key already used with a different request");
+            }
+            return transfer;
+        }
+
+        if (payerId.equals(payeeId)) {
+            throw new SelfTransferException("Payer and payee must be different wallets");
+        }
+
+        Transfer transfer = new Transfer(payer, payee, money, idempotencyKey);
         payer.debit(money);
         payee.credit(money);
         transfer.complete();
