@@ -30,6 +30,10 @@ public class TransferService {
         Long payeeId = pix.getWallet().getId();
         Money money = Money.of(request.amount());
 
+        if (payerId.equals(payeeId)) {
+            throw new SelfTransferException("Payer and payee must be different wallets");
+        }
+
         Long maxId = Math.max(payerId, payeeId);
         Long minId = Math.min(payerId, payeeId);
 
@@ -47,10 +51,6 @@ public class TransferService {
                 throw new IdempotencyKeyConflictException("Idempotency-Key already used with a different request");
             }
             return transfer;
-        }
-
-        if (payerId.equals(payeeId)) {
-            throw new SelfTransferException("Payer and payee must be different wallets");
         }
 
         Transfer transfer = new Transfer(payer, payee, money, idempotencyKey);
