@@ -27,4 +27,10 @@ public class TransferController {
                 .toUri();
         return ResponseEntity.created(uri).body(TransferResponse.from(transfer));
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<TransferResponse> getById(@PathVariable Long id) {
+        TransferResponse transferResponse = service.getTransferById(id);
+        return ResponseEntity.ok(transferResponse);
+    }
 }

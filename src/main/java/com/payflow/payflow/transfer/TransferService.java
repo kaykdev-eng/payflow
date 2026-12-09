@@ -59,4 +59,10 @@ public class TransferService {
         transfer.complete();
         return repository.save(transfer);
     }
+
+    @Transactional(readOnly = true)
+    public TransferResponse getTransferById(Long id) {
+        Transfer transfer = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Transfer not found"));
+        return TransferResponse.from(transfer);
+    }
 }
