@@ -11,5 +11,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  kafka:
+    image: apache/kafka:4.1.0
+    container_name: payflow-kafka
+    ports:
+      - "9092:9092"
+
 volumes:
   postgres_data:
