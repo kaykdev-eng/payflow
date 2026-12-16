@@ -1,5 +1,8 @@
 package com.payflow.payflow.transfer;
 
+import com.payflow.payflow.outbox.EventType;
+import com.payflow.payflow.outbox.OutboxEvent;
+import com.payflow.payflow.outbox.OutboxEventsRepository;
 import com.payflow.payflow.pix.PixKey;
 import com.payflow.payflow.pix.PixKeyRepository;
 import com.payflow.payflow.shared.Money;
@@ -8,19 +11,26 @@ import com.payflow.payflow.wallet.Wallet;
 import com.payflow.payflow.wallet.WalletRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class TransferService {
     private final TransferRepository repository;
     private final PixKeyRepository pixKeyRepository;
     private final WalletRepository walletRepository;
+    private final OutboxEventsRepository outboxEventRepository;
+    private final JsonMapper jsonMapper;
 
-    public TransferService(TransferRepository repository, PixKeyRepository pixKeyRepository, WalletRepository walletRepository) {
+    public TransferService(TransferRepository repository, PixKeyRepository pixKeyRepository, WalletRepository walletRepository, OutboxEventsRepository outboxEventsRepository, JsonMapper jsonMapper) {
         this.repository = repository;
         this.pixKeyRepository = pixKeyRepository;
         this.walletRepository = walletRepository;
+        this.outboxEventRepository = outboxEventsRepository;
+        this.jsonMapper = jsonMapper;
     }
 
     @Transactional
@@ -57,7 +67,16 @@ public class TransferService {
         payer.debit(money);
         payee.credit(money);
         transfer.complete();
-        return repository.save(transfer);
+        Transfer saved = repository.save(transfer);
+
+        UUID eventId = UUID.randomUUID();
+        TransferCompletedEvent transferEvent = new TransferCompletedEvent(eventId, saved.getId(), money.getAmount(), payerId, payeeId, Instant.now());
+        String json = jsonMapper.writeValueAsString(transferEvent);
+
+        OutboxEvent outboxEvent = new OutboxEvent(eventId, EventType.TRANSFER_COMPLETED, json);
+        outboxEventRepository.save(outboxEvent);
+
+        return saved;
     }
 
     @Transactional(readOnly = true)
