@@ -2,7 +2,7 @@ package com.payflow.payflow.transfer;
 
 import com.payflow.payflow.outbox.EventType;
 import com.payflow.payflow.outbox.OutboxEvent;
-import com.payflow.payflow.outbox.OutboxEventsRepository;
+import com.payflow.payflow.outbox.OutboxEventRepository;
 import com.payflow.payflow.pix.PixKey;
 import com.payflow.payflow.pix.PixKeyRepository;
 import com.payflow.payflow.shared.Money;
@@ -22,14 +22,14 @@ public class TransferService {
     private final TransferRepository repository;
     private final PixKeyRepository pixKeyRepository;
     private final WalletRepository walletRepository;
-    private final OutboxEventsRepository outboxEventRepository;
+    private final OutboxEventRepository outboxEventRepository;
     private final JsonMapper jsonMapper;
 
-    public TransferService(TransferRepository repository, PixKeyRepository pixKeyRepository, WalletRepository walletRepository, OutboxEventsRepository outboxEventsRepository, JsonMapper jsonMapper) {
+    public TransferService(TransferRepository repository, PixKeyRepository pixKeyRepository, WalletRepository walletRepository, OutboxEventRepository outboxEventRepository, JsonMapper jsonMapper) {
         this.repository = repository;
         this.pixKeyRepository = pixKeyRepository;
         this.walletRepository = walletRepository;
-        this.outboxEventRepository = outboxEventsRepository;
+        this.outboxEventRepository = outboxEventRepository;
         this.jsonMapper = jsonMapper;
     }
 
