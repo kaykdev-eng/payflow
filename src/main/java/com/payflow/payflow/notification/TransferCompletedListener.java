@@ -13,10 +13,12 @@ import tools.jackson.databind.json.JsonMapper;
 public class TransferCompletedListener {
     private final ProcessedEventRepository repository;
     private final JsonMapper jsonMapper;
+    private final NotificationSender notificationSender;
 
-    public TransferCompletedListener(ProcessedEventRepository repository, JsonMapper jsonMapper) {
+    public TransferCompletedListener(ProcessedEventRepository repository, JsonMapper jsonMapper, NotificationSender notificationSender) {
         this.repository = repository;
         this.jsonMapper = jsonMapper;
+        this.notificationSender = notificationSender;
     }
 
     @KafkaListener(topics = TransferTopicConfiguration.TRANSFER_EVENTS_TOPIC, groupId = "notification")
@@ -24,8 +26,7 @@ public class TransferCompletedListener {
         TransferCompletedEvent eventReceived = jsonMapper.readValue(payload, TransferCompletedEvent.class);
         try {
             repository.save(new ProcessedEvent(eventReceived.eventId()));
-            log.info("📲 [MOCK NOTIFICATION] Transfer of R$ {} sent from {} to {}",
-                    eventReceived.amount(), eventReceived.payerWalletId(), eventReceived.payeeWalletId());
+            notificationSender.sendTransferCompleted(eventReceived);
         } catch (DataIntegrityViolationException e) {
             log.info("Event {} already processed, skipping", eventReceived.eventId());
         }
