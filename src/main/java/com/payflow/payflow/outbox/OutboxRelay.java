@@ -1,6 +1,7 @@
 package com.payflow.payflow.outbox;
 
 import com.payflow.payflow.transfer.TransferTopicConfiguration;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Component
 public class OutboxRelay {
     private final OutboxEventRepository repository;
@@ -27,9 +29,9 @@ public class OutboxRelay {
             try {
                 kafkaTemplate.send(TransferTopicConfiguration.TRANSFER_EVENTS_TOPIC, event.getPayload()).get(5, TimeUnit.SECONDS);
                 event.markPublished();
-                System.out.println("Published event " + event.getId());
+                log.info("Published event {} ", event.getId());
             } catch (Exception e) {
-                System.out.println("Failed to publish event " + event.getId()+": " + e.getMessage());
+                log.warn("Failed to publish event {} : {} ",event.getId(), e.getMessage());
                 break;
             }
         }

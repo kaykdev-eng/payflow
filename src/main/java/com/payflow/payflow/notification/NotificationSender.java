@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class NotificationSender {
 
-    public void sendTransferCompleted(TransferCompletedEvent payload) {
+    public void sendTransferCompleted(TransferCompletedEvent event) {
         log.info("📲 [MOCK NOTIFICATION] Transfer of R$ {} sent from {} to {}",
-                payload.amount(), payload.payerWalletId(), payload.payeeWalletId());
+                event.amount(), event.payerWalletId(), event.payeeWalletId());
     }
 }
