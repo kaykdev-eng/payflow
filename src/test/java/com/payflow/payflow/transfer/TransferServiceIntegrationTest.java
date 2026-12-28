@@ -14,6 +14,7 @@ import com.payflow.payflow.user.UserRepository;
 import com.payflow.payflow.user.UserType;
 import com.payflow.payflow.wallet.Wallet;
 import com.payflow.payflow.wallet.WalletRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,6 +51,13 @@ class TransferServiceIntegrationTest {
     @Autowired
     private TransferService service;
 
+    @BeforeEach
+    void setUp() {
+        outboxEventRepository.deleteAll();
+        transferRepository.deleteAll();
+    }
+
+
     @Test
     void shouldTransferMoneyBetweenWallets() {
         // User & Wallet of Ana
@@ -71,13 +79,13 @@ class TransferServiceIntegrationTest {
         TransferRequest transferRequest = new TransferRequest(payerWallet.getId(), pixKey.getKeyValue(), new BigDecimal("30.00"));
 
         //Transfer service, register the transfer
-        Transfer transfer = service.register(transferRequest, "test-key-1");
+        Transfer transfer = service.register(transferRequest, "test-key");
 
         Wallet updatedPayerWallet = walletRepository.findById(payerWallet.getId()).orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
         Wallet updatedPayeeWallet = walletRepository.findById(walletY.getId()).orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
         Transfer updatedTransfer = transferRepository.findById(transfer.getId()).orElseThrow(() -> new ResourceNotFoundException("Transfer not found"));
 
-        //OutboxEvent preparo
+        //OutboxEvent prepare
         List<OutboxEvent> outboxEvents = outboxEventRepository.findAll();
         assertEquals(1, outboxEvents.size());
         OutboxEvent outboxEvent = outboxEvents.get(0);
@@ -93,4 +101,36 @@ class TransferServiceIntegrationTest {
         assertEquals(updatedTransfer.getId(), transferCompletedEvent.transferId());
     }
 
+    @Test
+    void shouldNotDuplicateTransferWhenIdempotencyKeyIsReused() {
+        // User & Wallet of Bob
+        User userX = new User("Bob", "85125776577", "Bob@gmail.com", "123456789", UserType.COMMON);
+        userRepository.save(userX);
+        Wallet walletX = new Wallet(userX);
+        walletX.credit(Money.of("100.00"));
+        Wallet payerWallet = walletRepository.save(walletX);
+
+        // User && Wallet && PixKey of Marley
+        User userY = new User("Marley", "85125776556", "Marley@gmail.com", "123456789", UserType.COMMON);
+        userRepository.save(userY);
+        Wallet walletY = new Wallet(userY);
+        walletRepository.save(walletY);
+        PixKey pixKey = new PixKey(walletY, PixKeyType.CPF, "85125776540");
+        pixKeyRepository.save(pixKey);
+
+        // TransferRequest
+        TransferRequest transferRequest = new TransferRequest(payerWallet.getId(), pixKey.getKeyValue(), new BigDecimal("30.00"));
+
+        //Transfer service, register the transfer
+        Transfer transfer1 = service.register(transferRequest, "test-key-1");
+        Transfer transfer2 = service.register(transferRequest, "test-key-1");
+
+        Wallet updatedPayerWallet = walletRepository.findById(payerWallet.getId()).orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
+
+        List<Transfer> transfers = transferRepository.findAll();
+        List<OutboxEvent> outboxEvents = outboxEventRepository.findAll();
+        assertEquals(1, outboxEvents.size());
+        assertEquals(1, transfers.size());
+        assertEquals(Money.of("70.00"), updatedPayerWallet.getBalance());
+    }
 }
