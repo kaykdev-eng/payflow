@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import tools.jackson.databind.json.JsonMapper;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
@@ -41,6 +43,9 @@ class TransferServiceIntegrationTest {
 
     @Autowired
     private OutboxEventRepository outboxEventRepository;
+
+    @Autowired
+    private JsonMapper jsonMapper;
 
     @Autowired
     private TransferService service;
@@ -77,11 +82,15 @@ class TransferServiceIntegrationTest {
         assertEquals(1, outboxEvents.size());
         OutboxEvent outboxEvent = outboxEvents.get(0);
 
+        //verify whether the ID in the payload matches the one for the transfer
+        TransferCompletedEvent transferCompletedEvent = jsonMapper.readValue(outboxEvent.getPayload(), TransferCompletedEvent.class);
+
         assertEquals(Money.of("70.00"), updatedPayerWallet.getBalance());
         assertEquals(Money.of("30.00"), updatedPayeeWallet.getBalance());
         assertEquals(TransferStatus.COMPLETED, updatedTransfer.getStatus());
         assertEquals(Money.of("30.00"), updatedTransfer.getAmount());
         assertEquals(EventType.TRANSFER_COMPLETED, outboxEvent.getEventType());
+        assertEquals(updatedTransfer.getId(), transferCompletedEvent.transferId());
     }
 
 }
