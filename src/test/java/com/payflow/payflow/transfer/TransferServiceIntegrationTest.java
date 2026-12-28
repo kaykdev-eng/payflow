@@ -1,6 +1,8 @@
 package com.payflow.payflow.transfer;
 
 import com.payflow.payflow.TestcontainersConfiguration;
+import com.payflow.payflow.outbox.EventType;
+import com.payflow.payflow.outbox.OutboxEvent;
 import com.payflow.payflow.outbox.OutboxEventRepository;
 import com.payflow.payflow.pix.PixKey;
 import com.payflow.payflow.pix.PixKeyRepository;
@@ -19,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -69,10 +72,16 @@ class TransferServiceIntegrationTest {
         Wallet updatedPayeeWallet = walletRepository.findById(walletY.getId()).orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
         Transfer updatedTransfer = transferRepository.findById(transfer.getId()).orElseThrow(() -> new ResourceNotFoundException("Transfer not found"));
 
+        //OutboxEvent preparo
+        List<OutboxEvent> outboxEvents = outboxEventRepository.findAll();
+        assertEquals(1, outboxEvents.size());
+        OutboxEvent outboxEvent = outboxEvents.get(0);
+
         assertEquals(Money.of("70.00"), updatedPayerWallet.getBalance());
         assertEquals(Money.of("30.00"), updatedPayeeWallet.getBalance());
         assertEquals(TransferStatus.COMPLETED, updatedTransfer.getStatus());
         assertEquals(Money.of("30.00"), updatedTransfer.getAmount());
+        assertEquals(EventType.TRANSFER_COMPLETED, outboxEvent.getEventType());
     }
 
 }
