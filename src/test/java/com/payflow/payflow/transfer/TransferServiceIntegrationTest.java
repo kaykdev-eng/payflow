@@ -67,10 +67,12 @@ class TransferServiceIntegrationTest {
 
         Wallet updatedPayerWallet = walletRepository.findById(payerWallet.getId()).orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
         Wallet updatedPayeeWallet = walletRepository.findById(walletY.getId()).orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
+        Transfer updatedTransfer = transferRepository.findById(transfer.getId()).orElseThrow(() -> new ResourceNotFoundException("Transfer not found"));
 
         assertEquals(Money.of("70.00"), updatedPayerWallet.getBalance());
         assertEquals(Money.of("30.00"), updatedPayeeWallet.getBalance());
-
+        assertEquals(TransferStatus.COMPLETED, updatedTransfer.getStatus());
+        assertEquals(Money.of("30.00"), updatedTransfer.getAmount());
     }
 
 }
